@@ -1,0 +1,40 @@
+"""
+run_demo -- minimal terminal entry point.
+
+This is the "main.py" the project doesn't have yet, scoped down to just
+enough to see the graph run end-to-end.
+
+Called by: you, from the terminal.
+Calls: the compiled graph (`app`) from src/graph/graph.py -- nothing else.
+
+Usage:
+    python -m scripts.run_demo "Write a short report on renewable energy trends"
+    python -m scripts.run_demo            # prompts for input instead
+"""
+from __future__ import annotations
+
+import sys
+
+from src.graph.graph import app
+from src.schemas.models import AgentState
+
+
+def main() -> None:
+    request = " ".join(sys.argv[1:]) or input("Request: ")
+
+    result = app.invoke(AgentState(request=request))
+
+    print("\n=== PLAN ===")
+    for subtask in result["plan"].subtasks:
+        print(f"- [{subtask.assigned_specialist.value}] {subtask.description}")
+
+    print("\n=== OUTPUTS ===")
+    for subtask_id, output in result["outputs"].items():
+        print(f"[{subtask_id}]\n{output}\n")
+
+    print("=== REVIEW ===")
+    print(result["review"])
+
+
+if __name__ == "__main__":
+    main()
