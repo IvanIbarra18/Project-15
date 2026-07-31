@@ -20,8 +20,11 @@ from src.schemas.models import AgentState
 
 
 def main() -> None:
+    # You can type your request either at the terminal with the script, or after executing the script by expecting input
     request = " ".join(sys.argv[1:]) or input("Request: ")
 
+    # invoke method comes from the compiled graph, app
+    # Result is a dictionary
     result = app.invoke(AgentState(request=request))
 
     print("\n=== PLAN ===")

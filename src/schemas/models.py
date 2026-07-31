@@ -52,3 +52,12 @@ class AgentState(BaseModel):
     plan: Optional[ExecutionPlan] = None
     outputs: Dict[str, str] = Field(default_factory=dict)
     review: Optional[ReviewResult] = None
+
+    # Support for the conditional edges in src/graph/graph.py:
+    # retries: per key (a subtask id, or "review") how many times we've
+    # looped back. error: set by a specialist node when it caught an
+    # exception, cleared on success. escalated: set by the human
+    # escalation stub node.
+    retries: Dict[str, int] = Field(default_factory=dict)
+    error: Optional[str] = None
+    escalated: bool = False

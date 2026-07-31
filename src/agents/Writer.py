@@ -8,12 +8,15 @@ subtask.assigned_specialist == SpecialistName.writing.
 
 Called by: LangGraph, when dispatching a SubTask assigned to "writing" --
 usually the last subtask in a plan, since it depends on the others.
-Calls: the llm directly. Optionally uses FileTools to persist the final
-draft to disk (e.g. for a later "delivery" step).
+Calls: the llm directly. Optionally uses the shared ToolRegistry to run
+"write_text" and persist the final draft to disk (e.g. for a later
+"delivery" step). The registry enforces that only "writing" may call
+"write_text", tracks its rate limit, and logs every call.
 """
 from __future__ import annotations
 
-from src.schemas.models import SubTask
+from src.schemas.models import SpecialistName, SubTask
+from src.tools.setup import registry
 
 
 class Writer:
@@ -36,7 +39,5 @@ class Writer:
         return self.llm.invoke(prompt)
 
     def save(self, path: str, content: str) -> None:
-        """Optional: persist the final draft to disk via FileTools."""
-        from src.tools.file_tools import FileTools  # local import: keeps
-        # the `markitdown` dependency optional for anyone who never calls save()
-        FileTools.write_text(path, content)
+        """Optional: persist the final draft to disk via the registry."""
+        registry.invoke("write_text", SpecialistName.writing, path, content)

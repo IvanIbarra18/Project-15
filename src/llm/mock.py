@@ -41,6 +41,7 @@ class MockLLM: # Subsitute for a real LLM, returns deterministic mock responses 
     def with_structured_output(self, schema: Type[BaseModel]) -> _StructuredMock:
         return _StructuredMock(schema)
 
+    # Called for research 
     def invoke(self, messages: Any) -> str:
         text = _flatten(messages)
         digest = hashlib.sha256(text.encode()).hexdigest()[:8]
@@ -81,19 +82,27 @@ def _mock_plan(prompt_text: str) -> ExecutionPlan:
         expected_output_format="A few bullet-point insights.",
         estimated_complexity=Complexity.medium,
     )
+    coding = SubTask(
+        description="Run any calculations needed to support the analysis.",
+        assigned_specialist=SpecialistName.code_execution,
+        required_inputs=[analysis.id],
+        depends_on=[analysis.id],
+        expected_output_format="The computed result(s), plainly stated.",
+        estimated_complexity=Complexity.medium,
+    )
     writing = SubTask(
-        description="Write a final summary combining the research and analysis.",
+        description="Write a final summary combining the research, analysis, and computed results.",
         assigned_specialist=SpecialistName.writing,
-        required_inputs=[research.id, analysis.id],
-        depends_on=[research.id, analysis.id],
+        required_inputs=[research.id, analysis.id, coding.id],
+        depends_on=[research.id, analysis.id, coding.id],
         expected_output_format="A polished short-form written summary.",
         estimated_complexity=Complexity.low,
     )
     return ExecutionPlan(
         original_request=request_text,
-        subtasks=[research, analysis, writing],
+        subtasks=[research, analysis, coding, writing],
         confidence=0.75,
-        rationale="[mock-llm] heuristic research -> analyze -> write decomposition",
+        rationale="[mock-llm] heuristic research -> analyze -> code -> write decomposition",
     )
 
 

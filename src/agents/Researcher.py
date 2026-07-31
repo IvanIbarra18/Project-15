@@ -5,42 +5,29 @@ Responsibility: gather background information for a single SubTask.
 It only ever handles subtasks routed to it, i.e. where
 subtask.assigned_specialist == SpecialistName.research.
 
-Called by: LangGraph, when dispatching a SubTask assigned to "research"
-(dispatch logic not built yet).
-Calls: WebSearchTool (src/tools/web_search.py) to look things up, then
-the llm to turn raw results into the subtask's expected_output_format.
+Called by: LangGraph, when dispatching a SubTask assigned to "research".
+Calls: the shared ToolRegistry (src/tools/setup.py) to run "web_search",
+then the llm to turn raw results into the subtask's expected_output_format.
 
-TODO (Tool Registry): this imports WebSearchTool directly. Once the
-formal Tool Registry exists (name/schema/rate-limits/logging per
-specialist, per the Phase 1 guidelines), this should ask the registry
-for its allowed tools instead of importing them by hand.
+The registry enforces that only "research" may call "web_search", tracks
+its rate limit, and logs every call -- Researcher itself doesn't have to
+know any of that.
 """
 from __future__ import annotations
 
-from typing import Any
-
-from src.schemas.models import SubTask
+from src.schemas.models import SpecialistName, SubTask
+from src.tools.setup import registry
 
 
 class Researcher:
 
-    def __init__(self, llm, search_tool: Any = None):
+    def __init__(self, llm):
         self.llm = llm
-        # Not constructed eagerly: building a WebSearchTool raises if
-        # SERPAPI_API_KEY isn't set, and importing it raises if the
-        # `serpapi` package isn't installed. Neither should happen just
-        # from building a Researcher.
-        self.search_tool = search_tool
 
     def research(self, subtask: SubTask) -> str:
         findings = []
         try:
-            if self.search_tool is not None:
-                tool = self.search_tool
-            else:
-                from src.tools.web_search import WebSearchTool
-                tool = WebSearchTool()
-            findings = tool.search(subtask.description)
+            findings = registry.invoke("web_search", SpecialistName.research, subtask.description)
         except (RuntimeError, ImportError):
             # No SERPAPI_API_KEY configured, or the `serpapi` package
             # isn't installed yet -- degrade gracefully so the rest of
