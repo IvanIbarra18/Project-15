@@ -35,7 +35,7 @@ class LLMProvider:
         openai_key = os.getenv("OPENAI_API_KEY")
         if openai_key:
             from langchain_openai import ChatOpenAI
-            return ChatOpenAI(model=model or "gpt-4o", api_key=openai_key)
+            return ChatOpenAI(model=model or "gpt-4o-mini", api_key=openai_key)
 
         # No API key configured at all -- fall back to the mock instead of
         # crashing, matching mock.py's own stated purpose ("used whenever

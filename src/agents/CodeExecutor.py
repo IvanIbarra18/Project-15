@@ -24,10 +24,20 @@ expected until a real LLM is wired in.
 """
 from __future__ import annotations
 
+import re
 from typing import Dict
 
+from src.llm.utils import as_text
 from src.schemas.models import SpecialistName, SubTask
 from src.tools.setup import registry
+
+_CODE_FENCE = re.compile(r"^```(?:python)?\s*|\s*```$", re.MULTILINE)
+
+
+def _strip_code_fence(text: str) -> str:
+    # Real LLMs almost always wrap code in ```python ... ``` markdown
+    # fences -- MockLLM never does, so this is a no-op under mock.
+    return _CODE_FENCE.sub("", text).strip()
 
 
 class CodeExecutor:
@@ -47,7 +57,7 @@ class CodeExecutor:
             f"{subtask.description}\n\n"
             f"Context from previous steps:\n{context}"
         )
-        code = self.llm.invoke(code_prompt)
+        code = _strip_code_fence(as_text(self.llm.invoke(code_prompt)))
 
         run_result = registry.invoke("run_code", SpecialistName.code_execution, code)
 
@@ -57,4 +67,4 @@ class CodeExecutor:
             f"Code that was run:\n{code}\n\n"
             f"Execution result:\n{run_result}"
         )
-        return self.llm.invoke(summary_prompt)
+        return as_text(self.llm.invoke(summary_prompt))

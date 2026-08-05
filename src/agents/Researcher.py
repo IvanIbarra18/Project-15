@@ -15,6 +15,7 @@ know any of that.
 """
 from __future__ import annotations
 
+from src.llm.utils import as_text
 from src.schemas.models import SpecialistName, SubTask
 from src.tools.setup import registry
 
@@ -40,4 +41,4 @@ class Researcher:
             f"Search results (empty if no search tool is configured):\n{findings}"
         )
 
-        return self.llm.invoke(prompt)
+        return as_text(self.llm.invoke(prompt))

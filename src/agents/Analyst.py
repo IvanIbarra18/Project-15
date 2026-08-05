@@ -2,21 +2,22 @@
 Analyst -- the "data_analysis" specialist.
 
 Responsibility: analyze the outputs of upstream subtasks (usually the
-Researcher's findings, identified by subtask.depends_on) and extract key
-insights. Only handles subtasks routed to it, i.e. where
-subtask.assigned_specialist == SpecialistName.data_analysis.
+Researcher's findings, identified by subtask.depends_on), pull in any
+relevant local data, and extract key insights. Only handles subtasks
+routed to it, i.e. where subtask.assigned_specialist == SpecialistName.data_analysis.
 
 Called by: LangGraph, when dispatching a SubTask assigned to
 "data_analysis", after its dependencies have already produced output.
-Calls: the llm directly -- no tool yet. The guidelines mention a
-database query tool for this kind of work, but it hasn't been built.
-
-TODO (Tool Registry): once src/tools has a database/query tool, wire it
-in here the same way Researcher wires in WebSearchTool.
+Calls: the shared ToolRegistry (src/tools/setup.py) to run
+"database_query", then the llm to synthesize everything. The registry
+enforces that only "data_analysis" may call "database_query", tracks
+its rate limit, and logs every call.
 """
 from __future__ import annotations
 
-from src.schemas.models import SubTask
+from src.llm.utils import as_text
+from src.schemas.models import SpecialistName, SubTask
+from src.tools.setup import registry
 
 
 class Analyst:
@@ -32,10 +33,23 @@ class Analyst:
             for dep_id in subtask.depends_on
         )
 
+        db_facts = []
+        try:
+            db_facts = registry.invoke(
+                "database_query",
+                SpecialistName.data_analysis,
+                "SELECT name, value FROM metrics",
+            )
+        except Exception:
+            # No local data available for some reason -- degrade
+            # gracefully, same pattern as Researcher with web_search.
+            pass
+
         prompt = (
             f"Task:\n{subtask.description}\n\n"
             f"Expected format:\n{subtask.expected_output_format}\n\n"
-            f"Inputs from previous steps:\n{context}"
+            f"Inputs from previous steps:\n{context}\n\n"
+            f"Relevant data from the database (may be empty):\n{db_facts}"
         )
 
-        return self.llm.invoke(prompt)
+        return as_text(self.llm.invoke(prompt))

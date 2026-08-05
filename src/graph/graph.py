@@ -41,7 +41,7 @@ Tuned for today's MockLLM:
 """
 from __future__ import annotations
 
-from typing import Callable
+from typing import Callable, Optional
 
 from langgraph.graph import StateGraph, START, END
 
@@ -69,11 +69,11 @@ MAX_REVIEW_RETRIES = 1
 CONFIDENCE_ESCALATION_THRESHOLD = 0.5
 
 
-def _find_subtask(plan: ExecutionPlan, specialist: SpecialistName) -> SubTask:
-    # NOTE: raises StopIteration if no subtask matches. Fine for the
-    # mock plan (always has all four), but a real LLM-generated plan
-    # could omit one -- revisit once plans stop being mocked.
-    return next(s for s in plan.subtasks if s.assigned_specialist == specialist)
+def _find_subtask(plan: ExecutionPlan, specialist: SpecialistName) -> Optional[SubTask]:
+    # Returns None if the plan simply didn't ask for this specialist --
+    # a real LLM won't always use all four, unlike the old hardcoded
+    # mock plan. Callers must handle None by skipping, not crashing.
+    return next((s for s in plan.subtasks if s.assigned_specialist == specialist), None)
 
 
 def plan_node(state: AgentState) -> dict:
@@ -101,6 +101,11 @@ def _make_specialist_node(specialist: SpecialistName, run: Callable[[SubTask, di
     """
     def node(state: AgentState) -> dict:
         subtask = _find_subtask(state.plan, specialist)
+        if subtask is None:
+            # This plan doesn't need this specialist -- nothing to do,
+            # move on. Don't touch `error` so route_after_specialist
+            # treats this exactly like a normal success.
+            return {}
         retry_count = state.retries.get(subtask.id, 0)
         try:
             output = run(subtask, state.outputs)
@@ -136,6 +141,10 @@ write_node = _make_specialist_node(
 
 def review_node(state: AgentState) -> dict:
     subtask = _find_subtask(state.plan, SpecialistName.writing)
+    if subtask is None or subtask.id not in state.outputs:
+        # Nothing to review -- either the plan skipped "writing", or it
+        # hasn't produced output yet. Either way, don't crash.
+        return {"review": None}
     result = reviewer.review(subtask, state.outputs[subtask.id])
     review_attempts = state.retries.get("review", 0)
     return {
@@ -145,6 +154,8 @@ def review_node(state: AgentState) -> dict:
 
 
 def route_after_review(state: AgentState) -> str:
+    if state.review is None:
+        return "approved"  # nothing to review -- just finish
     if state.review.approved:
         return "approved"
     if state.retries.get("review", 0) > MAX_REVIEW_RETRIES:

@@ -17,6 +17,7 @@ import sys
 
 from src.graph.graph import app
 from src.schemas.models import AgentState
+from src.tools.setup import registry
 
 
 def main() -> None:
@@ -37,6 +38,13 @@ def main() -> None:
 
     print("=== REVIEW ===")
     print(result["review"])
+
+    print("\n=== TOOL CALL LOG ===")
+    if not registry.logs:
+        print("(no tools were called this run -- the plan didn't need any specialist that uses one)")
+    for entry in registry.logs:
+        status = "OK" if entry.success else "FAILED"
+        print(f"[{status}] {entry.tool_name} -- called by {entry.specialist.value} -- {entry.latency_seconds:.3f}s")
 
 
 if __name__ == "__main__":

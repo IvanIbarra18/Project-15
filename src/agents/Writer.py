@@ -15,6 +15,7 @@ Calls: the llm directly. Optionally uses the shared ToolRegistry to run
 """
 from __future__ import annotations
 
+from src.llm.utils import as_text
 from src.schemas.models import SpecialistName, SubTask
 from src.tools.setup import registry
 
@@ -36,7 +37,7 @@ class Writer:
             f"Material to draw from:\n{context}"
         )
 
-        return self.llm.invoke(prompt)
+        return as_text(self.llm.invoke(prompt))
 
     def save(self, path: str, content: str) -> None:
         """Optional: persist the final draft to disk via the registry."""

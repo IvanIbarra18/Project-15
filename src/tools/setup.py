@@ -34,6 +34,16 @@ def _run_code(code: str):
     return CodeExecutionTool().run(code)
 
 
+def _database_query(sql: str):
+    from src.tools.database import DatabaseTool
+    return DatabaseTool().query(sql)
+
+
+def _api_call(url: str, params: dict | None = None):
+    from src.tools.api_call import ApiCallTool
+    return ApiCallTool().get(url, params)
+
+
 registry.register(ToolSpec(
     name="web_search",
     description="Search the web and return simplified results (title/url/snippet).",
@@ -56,4 +66,20 @@ registry.register(ToolSpec(
     allowed_specialists=[SpecialistName.code_execution],
     func=_run_code,
     rate_limit_per_minute=15,
+))
+
+registry.register(ToolSpec(
+    name="database_query",
+    description="Run a read-only SQL SELECT query against the local app database.",
+    allowed_specialists=[SpecialistName.data_analysis],
+    func=_database_query,
+    rate_limit_per_minute=20,
+))
+
+registry.register(ToolSpec(
+    name="api_call",
+    description="Make a GET request to an external API and return status/body.",
+    allowed_specialists=[SpecialistName.research, SpecialistName.data_analysis],
+    func=_api_call,
+    rate_limit_per_minute=20,
 ))
