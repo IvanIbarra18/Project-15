@@ -49,7 +49,15 @@ class Analyst:
             f"Task:\n{subtask.description}\n\n"
             f"Expected format:\n{subtask.expected_output_format}\n\n"
             f"Inputs from previous steps:\n{context}\n\n"
-            f"Relevant data from the database (may be empty):\n{db_facts}"
+            f"Data from the local database (a small generic test dataset -- "
+            f"NOT a live market/pricing feed, and may be unrelated to this "
+            f"task):\n{db_facts}\n\n"
+            f"If this task asks for real-world figures (prices, specs, "
+            f"availability, dates) that aren't actually backed by the "
+            f"database above or the inputs above, do not invent specific "
+            f"numbers from memory. Say plainly that no verified real-time "
+            f"source was consulted for those figures, and mark them as "
+            f"unverified/approximate instead of stating them as fact."
         )
 
         return as_text(self.llm.invoke(prompt))

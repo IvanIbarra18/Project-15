@@ -114,4 +114,8 @@ def _mock_review(review_text: str) -> ReviewResult:
         approved=approved,
         feedback="[mock-llm] looks reasonable" if approved else "[mock-llm] output contained an error marker",
         quality_score=0.8 if approved else 0.3,
+        # Always False under mock, on purpose -- keeps the same "never
+        # escalates by construction" invariant graph.py's docstring
+        # already documents for confidence/retries.
+        needs_human_verification=False,
     )

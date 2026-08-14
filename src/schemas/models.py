@@ -41,6 +41,12 @@ class ReviewResult(BaseModel):
     feedback: str
     quality_score: float
 
+    # Separate axis from `approved`: approved is about writing quality/
+    # format; this is about whether the output makes specific factual
+    # claims (prices, specs, dates, stats) that aren't backed by a
+    # cited source. A well-written output can still need verification.
+    needs_human_verification: bool = False
+
 
 class AgentState(BaseModel):
     """
@@ -52,6 +58,19 @@ class AgentState(BaseModel):
     plan: Optional[ExecutionPlan] = None
     outputs: Dict[str, str] = Field(default_factory=dict)
     review: Optional[ReviewResult] = None
+
+    # Scoping for the memory system (src/memory/): task_id keys the
+    # short-term working memory record for this run; user_id keys which
+    # long-term memories get retrieved for planning / shown on the
+    # dashboard / deleted on request. No auth system exists yet, so
+    # user_id defaults to a single shared user.
+    task_id: str = Field(default_factory=lambda: str(uuid.uuid4()))
+    user_id: str = "default_user"
+
+    # Set by escalate_node (src/graph/graph.py) so callers/logs know
+    # WHY a run got escalated -- low plan confidence vs. the reviewer
+    # flagging unverified factual claims are different situations.
+    escalation_reason: Optional[str] = None
 
     # Support for the conditional edges in src/graph/graph.py:
     # retries: per key (a subtask id, or "review") how many times we've

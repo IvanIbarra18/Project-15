@@ -29,6 +29,16 @@ def _write_text(path: str, content: str):
     return FileTools.write_text(path, content)
 
 
+def _fetch_page(url: str):
+    # Reuses FileTools.read_markdown (MarkItDown), which already accepts
+    # URLs directly, not just local paths -- fetches the URL and converts
+    # its HTML to readable text. Static fetch only, no JavaScript
+    # execution, so pages that render their real content client-side
+    # (interactive comparison tools, etc.) may come back incomplete.
+    from src.tools.file_tools import FileTools
+    return FileTools.read_markdown(url)
+
+
 def _run_code(code: str):
     from src.tools.code_execution import CodeExecutionTool
     return CodeExecutionTool().run(code)
@@ -58,6 +68,14 @@ registry.register(ToolSpec(
     allowed_specialists=[SpecialistName.writing],
     func=_write_text,
     rate_limit_per_minute=30,
+))
+
+registry.register(ToolSpec(
+    name="fetch_page",
+    description="Fetch a URL and convert its content to readable text (static HTML only, no JS).",
+    allowed_specialists=[SpecialistName.research],
+    func=_fetch_page,
+    rate_limit_per_minute=15,
 ))
 
 registry.register(ToolSpec(

@@ -39,12 +39,22 @@ def main() -> None:
     print("=== REVIEW ===")
     print(result["review"])
 
+    if result.get("escalated"):
+        print(f"\n*** ESCALATED: {result.get('escalation_reason', 'unspecified reason')} ***")
+        print("(Phase 3 stub -- no real approval queue yet, run just stops here)")
+
     print("\n=== TOOL CALL LOG ===")
     if not registry.logs:
         print("(no tools were called this run -- the plan didn't need any specialist that uses one)")
     for entry in registry.logs:
         status = "OK" if entry.success else "FAILED"
         print(f"[{status}] {entry.tool_name} -- called by {entry.specialist.value} -- {entry.latency_seconds:.3f}s")
+        # Preview of what the tool actually returned -- lets you check
+        # whether a specialist's final text was actually grounded in
+        # this, or just came from the model's own training knowledge.
+        output_str = str(entry.output)
+        preview = output_str[:300] + ("..." if len(output_str) > 300 else "")
+        print(f"    output: {preview}")
 
 
 if __name__ == "__main__":
