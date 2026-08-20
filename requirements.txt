@@ -46,3 +46,9 @@ markitdown
 # --- Phase 2: memory system -----------------------------------------------
 chromadb
 redis
+
+# --- Phase 3: human-in-the-loop pause/resume (graph.py degrades to an
+# in-process-only MemorySaver if this isn't installed -- paused runs
+# just won't survive past the process exiting, or be visible to
+# scripts/review_queue.py running separately) -----------------------------
+langgraph-checkpoint-sqlite

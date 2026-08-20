@@ -113,6 +113,12 @@ def _mock_review(review_text: str) -> ReviewResult:
         subtask_id="",
         approved=approved,
         feedback="[mock-llm] looks reasonable" if approved else "[mock-llm] output contained an error marker",
+        # 0.0-1.0 scale, same convention as ExecutionPlan.confidence
+        # (see ReviewResult docstring). Both values stay comfortably
+        # above graph.py's QUALITY_SCORE_ESCALATION_THRESHOLD (0.2) on
+        # purpose -- picked that low specifically so this placeholder
+        # "rejected" score wouldn't collide with the quality-score
+        # escalation trigger and change mock behavior.
         quality_score=0.8 if approved else 0.3,
         # Always False under mock, on purpose -- keeps the same "never
         # escalates by construction" invariant graph.py's docstring

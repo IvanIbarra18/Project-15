@@ -29,6 +29,23 @@ LANGUAGE_INSTRUCTION = (
     "any reference material above it is written in a different language.\n\n"
 )
 
+# Phase 3 escalation trigger #2 (sensitive operations). This is the one
+# place in the whole codebase where an agent is told about a concept
+# that exists for the SYSTEM's benefit, not the task's -- every other
+# instruction in every agent's prompt (grounding, honesty, format) is
+# about doing the task correctly. This one exists purely so graph.py's
+# plan_node has something to check. Without it, the Supervisor has no
+# way to know "sensitive" is even a thing it should be watching for.
+SENSITIVE_OPS_INSTRUCTION = (
+    "If satisfying this request would involve any of the following, set "
+    "involves_sensitive_operations=true on the plan and briefly say why "
+    "in sensitivity_reason: moving money or making a purchase; deleting "
+    "or overwriting existing data; sending a message, email, or post "
+    "that a real person or external system would actually receive or "
+    "see; or any other action that can't be undone once taken. If none "
+    "of those apply, leave involves_sensitive_operations=false.\n\n"
+)
+
 
 class Supervisor:
 
@@ -38,7 +55,7 @@ class Supervisor:
 
     def create_plan(self, request: str, user_id: str = "default_user") -> ExecutionPlan:
         memory_context = self._build_memory_context(request, user_id)
-        prompt = f"{LANGUAGE_INSTRUCTION}{memory_context}Request:\n{request}"
+        prompt = f"{LANGUAGE_INSTRUCTION}{SENSITIVE_OPS_INSTRUCTION}{memory_context}Request:\n{request}"
 
         planner = self.llm.with_structured_output(ExecutionPlan)
         plan = planner.invoke(prompt)
